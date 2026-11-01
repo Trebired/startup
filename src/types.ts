@@ -67,7 +67,7 @@ type StartupMessageData = Record<string, unknown>& {
   origin?: string;
   origins?: readonly string[];
   port?: number | string;
-  ports?: readonly (number | string)[];
+  ports?: readonly(number | string)[];
   product?: {
     name?: string;
     version?: string;

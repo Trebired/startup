@@ -217,10 +217,6 @@ function normalizeMessages(input: MessagesConfig | undefined) {
   return messages;
 }
 
-/**
-* Explicit `text` wins over a preset, a named preset wins over the key's
-* default preset. `level` follows the same order.
-*/
 function normalizeMessage(key: string, input: MessageConfig) {
   const preset = resolveMessagePreset(key, input.preset);
   const text = uniqueStrings(input.text);
