@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+
+- `startupMark` logs through the package's own adapter logger instead of calling the logger it is given directly. Its `trebired.startup.runtime` line now passes the log namespace guard when an application hands it a forwarding logger, one that looks the real logger up at call time.
+- Raised the `@trebired/logger-adapter` range to `^0.8.5`, the release whose checked claims keep their owner through such a logger.
+
 ## 0.8.1
 
 - Raised the dependency ranges to the current releases: `@trebired/bootstrap` to `^2.3.4`, `@trebired/logger-adapter` to `^0.8.2`, `@trebired/result` to `^1.4.1`, `@trebired/utils` to `^0.9.7`.
