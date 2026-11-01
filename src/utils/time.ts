@@ -1,4 +1,6 @@
 import { STARTUP_LOG_GROUP } from "#constants";
+import { resolveLogger } from "#logging";
+import type { StartupLogger } from "#types";
 
 function formatStartupDuration(ms: unknown): string {
   const totalMs =
@@ -15,13 +17,11 @@ function formatStartupDuration(ms: unknown): string {
   return `${minutes}m ${remainingSeconds.toFixed(1)}s`;
 }
 
-function startupMark(
-  logger: { info?: (group: string, message: string, meta?: unknown) => void },
-  label: string,
-) {
+function startupMark(logger: StartupLogger, label: string) {
   const started = Date.now();
+  const log = resolveLogger(logger);
   return function done(extra: Record<string, unknown> = {}) {
-    logger.info?.(`${STARTUP_LOG_GROUP}.runtime`, "operation completed", {
+    log.info(`${STARTUP_LOG_GROUP}.runtime`, "operation completed", {
         took_ms: Date.now() - started,
         ...extra,
         label,
