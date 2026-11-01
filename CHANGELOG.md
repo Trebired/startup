@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- Raised the dependency ranges to the current releases: `@trebired/bootstrap` to `^2.3.4`, `@trebired/logger-adapter` to `^0.8.2`, `@trebired/result` to `^1.4.1`, `@trebired/utils` to `^0.9.7`.
+- Moved the repository's own Code Discipline config to `@trebired/code-discipline` 8 and the named preset `@trebired/configs/code-discipline/preset_01` from `@trebired/configs` 0.6.0.
+
 ## 0.8.0
 
 - Added multi-port startup messages. `messageData` now accepts `ports`, `origins` and `loopbackOrigins` alongside the existing singular fields, and the `{ports}`, `{origins}` and `{loopbackOrigins}` placeholders render them as a comma separated list.
