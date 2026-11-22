@@ -1,39 +1,12 @@
 import { formatStartupDuration } from "#time";
-import { STARTUP_LOG_GROUP } from "#constants";
 import {
   isRecord,
   toTrimmedString as toString,
 } from "@trebired/utils";
 import type { NormalizedConfig } from "#config-types";
-import type {
-  NormalizedStartupLogger,
-  StartupMessageData,
-} from "#types";
+import type { StartupTemplateData } from "#types";
 
-type StartupMessageContext = {
-  config: NormalizedConfig;
-  logger: NormalizedStartupLogger;
-};
-
-function emitStartupMessage(
-  context: StartupMessageContext,
-  key: string,
-  data: StartupMessageData = {},
-): void {
-  const message = context.config.messages[key];
-  if (!message?.enabled) return;
-  const templateData = createTemplateData(context.config, data);
-  const metadata = {
-    ...message.metadata,
-    ...runtimeMetadata(templateData),
-  };
-  for (const text of message.text) {
-    if (!templateIsResolvable(text, templateData)) continue;
-    context.logger.log(message.level, `${STARTUP_LOG_GROUP}.messages`, renderTemplate(text, templateData), metadata);
-  }
-}
-
-function templateIsResolvable(template: string, data: StartupMessageData): boolean {
+function templateIsResolvable(template: string, data: StartupTemplateData): boolean {
   const keys = Array.from(template.matchAll(/\{([^}]+)\}/gu)).map((match) => match[1] || "");
   return keys.every((key) => {
       const value = resolveTemplateValue(data, key);
@@ -41,17 +14,25 @@ function templateIsResolvable(template: string, data: StartupMessageData): boole
   });
 }
 
-function renderTemplate(template: string, data: StartupMessageData): string {
+function renderTemplate(template: string, data: StartupTemplateData): string {
   return template.replace(/\{([^}]+)\}/gu, (_match, key: string) => {
       const value = resolveTemplateValue(data, key);
       return value === undefined || value === null ? "" : String(value);
   });
 }
 
+function renderStartupTemplate(
+  config: NormalizedConfig,
+  template: string,
+  data: StartupTemplateData = {},
+): string {
+  return renderTemplate(template, createTemplateData(config, data));
+}
+
 function createTemplateData(
   config: NormalizedConfig,
-  data: StartupMessageData,
-): StartupMessageData {
+  data: StartupTemplateData,
+): StartupTemplateData {
   const startupMs = typeof data.startupMs === "number" ? data.startupMs : undefined;
   return {
     ...data,
@@ -75,7 +56,7 @@ function firstOrAll(single: unknown, many: unknown): unknown {
   return single;
 }
 
-function resolveTemplateValue(data: StartupMessageData, key: string): unknown {
+function resolveTemplateValue(data: StartupTemplateData, key: string): unknown {
   if (key === "product.name") return data.product?.name;
   if (key === "product.version") return data.product?.version;
   if (key === "duration") return data.duration;
@@ -89,7 +70,7 @@ function resolveTemplateValue(data: StartupMessageData, key: string): unknown {
   return data[key];
 }
 
-function runtimeMetadata(data: StartupMessageData): Record<string, unknown> {
+function runtimeMetadata(data: StartupTemplateData): Record<string, unknown> {
   return {
     duration: data.duration,
     loopback_origin: data.loopbackOrigin,
@@ -104,7 +85,14 @@ function runtimeMetadata(data: StartupMessageData): Record<string, unknown> {
   };
 }
 
+function renderLines(lines: string[], data: StartupTemplateData): string[] {
+  return lines.filter((line) => templateIsResolvable(line, data)).map((line) => renderTemplate(line, data));
+}
+
 export {
-  emitStartupMessage,
+  createTemplateData,
+  renderLines,
+  renderStartupTemplate,
   renderTemplate,
+  runtimeMetadata,
 };

@@ -8,18 +8,19 @@ import {
 } from "@trebired/utils";
 import { resolveForVersion } from "@trebired/utils";
 import { PACKAGE_VERSION } from "#metadata";
-import { resolveMessagePreset } from "./presets.js";
 import type {
   NormalizedConfig,
   Config,
   LifecycleConfig,
-  MessageConfig,
-  MessagesConfig,
+  LogConfig,
+  LogsConfig,
   PathRequirementConfig,
   PortRequirementConfig,
   PostgresRequirementConfig,
   ProcessRequirementConfig,
   RequirementConditionConfig,
+  ResponseConfig,
+  ResponsesConfig,
   UrlRequirementConfig,
   ValueRequirementConfig,
 } from "./types.js";
@@ -28,11 +29,6 @@ import type { StartupLogLevel } from "#types";
 type NormalizeOptions = {
   configPath?: string;
   requireForVersion?: boolean;
-};
-
-const DEFAULT_MESSAGES: MessagesConfig = {
-  ready: { enabled: true },
-  welcome: { enabled: true },
 };
 
 function defineConfig<TConfig extends Config>(config: TConfig): TConfig {
@@ -44,13 +40,20 @@ function normalizeConfig(
   options: NormalizeOptions = {},
 ): NormalizedConfig {
   if (!isRecord(config)) throw new Error("startup config must be an object");
+  if (config.presets !== undefined) {
+    throw new Error("startup config presets are applied by loadConfig() or the runtime, not normalizeConfig()");
+  }
+  if ((config as Record<string, unknown>).messages !== undefined) {
+    throw new Error("startup config messages were split :: log lines go in logs, text sent to clients goes in responses, each with its own on event");
+  }
   const forVersion = normalizeForVersion(config, options);
   return {
     forVersion,
     product: normalizeProduct(config.product),
     requirements: normalizeRequirements(config.requirements),
     lifecycle: normalizeLifecycle(config.lifecycle),
-    messages: normalizeMessages(config.messages),
+    logs: normalizeLogs(config.logs),
+    responses: normalizeResponses(config.responses),
     bootstrap: isRecord(config.bootstrap) ? config.bootstrap : {},
   };
 }
@@ -207,27 +210,48 @@ function normalizeLifecycle(input: LifecycleConfig | undefined) {
   };
 }
 
-function normalizeMessages(input: MessagesConfig | undefined) {
-  const messages: NormalizedConfig["messages"] = {};
-  const merged = { ...DEFAULT_MESSAGES, ...(isRecord(input) ? input : {}) };
-  for (const [key, value] of Object.entries(merged)) {
-    if (!isRecord(value)) continue;
-    messages[key] = normalizeMessage(key, value);
+function normalizeLogs(input: LogsConfig | undefined) {
+  const logs: NormalizedConfig["logs"] = {};
+  for (const [key, value] of Object.entries(isRecord(input) ? input : {})) {
+    if (isRecord(value)) logs[key] = normalizeLog(key, value);
   }
-  return messages;
+  return logs;
 }
 
-function normalizeMessage(key: string, input: MessageConfig) {
-  const preset = resolveMessagePreset(key, input.preset);
-  const text = uniqueStrings(input.text);
+function normalizeLog(key: string, input: LogConfig) {
   return {
     enabled: input.enabled !== false,
-    level: input.level === undefined && preset
-    ? preset.level
-    : normalizeLevel(input.level),
-    text: text.length ? text : [...(preset?.text || [])],
+    level: normalizeLevel(input.level),
     metadata: isRecord(input.metadata) ? { ...input.metadata } : {},
+    on: requireEvent(`logs.${key}`, input.on),
+    text: uniqueStrings(input.text),
   };
+}
+
+function normalizeResponses(input: ResponsesConfig | undefined) {
+  const responses: NormalizedConfig["responses"] = {};
+  for (const [key, value] of Object.entries(isRecord(input) ? input : {})) {
+    if (isRecord(value)) responses[key] = normalizeResponse(key, value);
+  }
+  return responses;
+}
+
+function normalizeResponse(key: string, input: ResponseConfig) {
+  const status = Math.round(normalizeNumber(input.status, 503));
+  return {
+    enabled: input.enabled !== false,
+    on: requireEvent(`responses.${key}`, input.on),
+    retryAfter: Math.max(1, Math.round(normalizeNumber(input.retryAfter, 1))),
+    status: status >= 400 && status <= 599 ? status : 503,
+    text: uniqueStrings(input.text),
+    until: uniqueStrings(input.until),
+  };
+}
+
+function requireEvent(path: string, value: unknown): string {
+  const event = toString(value);
+  if (!event) throw new Error(`startup ${path}.on is required :: name the event that fires it`);
+  return event;
 }
 
 function normalizeLevel(level: unknown): StartupLogLevel {

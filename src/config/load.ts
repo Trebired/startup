@@ -3,6 +3,8 @@ import fsPromises from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { applyPresets } from "@trebired/utils";
+
 import { STARTUP_PROJECT_CONFIG_PATH } from "#constants";
 import { PACKAGE_VERSION } from "#metadata";
 import type {
@@ -30,7 +32,26 @@ async function loadConfig(
   if (!configPath) return handleMissingConfig(options);
   if (!await pathExists(configPath)) throw new Error(`startup config was not found: ${configPath}`);
   const source = await fsPromises.readFile(configPath, "utf8");
-  return loadedConfig(configPath, readSourceConfig(source, configPath));
+  const applied = await applyStartupPresets(readSourceConfig(source, configPath), root);
+  return loadedConfig(configPath, applied.config, applied.dependencies);
+}
+
+async function applyStartupPresets(
+  config: Config,
+  projectRoot = process.cwd(),
+): Promise<{config:Config;dependencies:string[]}> {
+  const dependencies: string[] = [];
+  const applied = await applyPresets(config, {
+      importModule: async(file) => {
+        dependencies.push(file);
+        return readSourceConfig(await fsPromises.readFile(file, "utf8"), file);
+      },
+      label: "startup",
+      packageName: "startup",
+      packageVersion: PACKAGE_VERSION,
+      projectRoot: path.resolve(projectRoot),
+  });
+  return { config: applied.config as Config, dependencies };
 }
 
 function loadConfigSync(
@@ -44,7 +65,11 @@ function loadConfigSync(
   if (!configPath) return handleMissingConfig(options);
   if (!fs.existsSync(configPath)) throw new Error(`startup config was not found: ${configPath}`);
   const source = fs.readFileSync(configPath, "utf8");
-  return loadedConfig(configPath, readSourceConfig(source, configPath));
+  const config = readSourceConfig(source, configPath);
+  if (config.presets !== undefined) {
+    throw new Error(`startup config declares presets, which only loadConfig() applies: ${configPath}`);
+  }
+  return loadedConfig(configPath, config);
 }
 
 function loadCachedConfigSync(projectRoot = process.cwd()): LoadedConfig["config"] {
@@ -106,11 +131,11 @@ function missingConfig(): LoadedConfig {
   return { config: EMPTY_CONFIG, configPath: null, dependencies: [] };
 }
 
-function loadedConfig(configPath: string, config: Config): LoadedConfig {
+function loadedConfig(configPath: string, config: Config, presetFiles: string[] = []): LoadedConfig {
   return {
     config: normalizeConfig(config, { configPath, requireForVersion: true }),
     configPath,
-    dependencies: [configPath],
+    dependencies: [configPath, ...presetFiles],
   };
 }
 
@@ -151,6 +176,7 @@ function toRuntimeConfigSource(source: string, configPath: string): string {
 
 export {
   STARTUP_PROJECT_CONFIG_PATH,
+  applyStartupPresets,
   findConfig,
   findConfigSync,
   loadCachedConfigSync,

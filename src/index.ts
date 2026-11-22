@@ -14,6 +14,7 @@ export {
   STARTUP_PROJECT_CONFIG_PATH,
 } from "./constants.js";
 export {
+  applyStartupPresets,
   defineConfig,
   findConfig,
   findConfigSync,
@@ -24,9 +25,12 @@ export {
   resetConfigCacheForTests,
 } from "./config/index.js";
 export {
-  emitStartupMessage,
+  emitStartupEvent,
+} from "./events.js";
+export {
+  renderStartupTemplate,
   renderTemplate,
-} from "./messages.js";
+} from "./templates.js";
 export {
   checkRequirements,
 } from "./requirements.js";
@@ -41,6 +45,7 @@ export {
 export {
   isPortInUse,
   parsePort,
+  resolveBindHost,
   resolvePort,
   resolvePrimaryPort,
 } from "./ports.js";
@@ -48,6 +53,11 @@ export {
   listenStrict,
   parsePortStrict,
 } from "./listen.js";
+export {
+  activeStartupResponse,
+  guardStartupServer,
+  releaseBootResponder,
+} from "./responses.js";
 export {
   createLifecycleFailureController,
 } from "./lifecycle.js";
@@ -58,6 +68,12 @@ export {
   createStartupTaskManager,
   runStartupSteps,
 } from "./tasks.js";
+export type {
+  StartupEventContext,
+} from "./events.js";
+export type {
+  StartupActiveResponse,
+} from "./responses.js";
 export type {
   ParsedTokenFlags,
   PairedEnvValues,
@@ -102,7 +118,6 @@ export type {
   StartupLogLevel,
   StartupLogger,
   StartupLoggerAdapter,
-  StartupMessageData,
   StartupRequirementCheck,
   StartupRequirementContext,
   StartupRequirementData,
@@ -112,10 +127,5 @@ export type {
   StartupRunResult,
   StartupRuntimeHandle,
   StartupRuntimeOptions,
+  StartupTemplateData,
 } from "./types.js";
-export {
-  MESSAGE_PRESETS,
-  messagePresetNames,
-  resolveMessagePreset,
-} from "./config/presets.js";
-export type { MessagePreset } from "./config/presets.js";

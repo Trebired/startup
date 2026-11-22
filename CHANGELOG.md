@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Added `presets.use` to the startup config, resolved by `applyPresets` from `@trebired/utils` like the `@trebired/frontend` and Code Discipline presets. `loadConfig()` and the runtime apply them, and `applyStartupPresets()` applies them to a config object. `loadConfigSync()` refuses a config that declares presets.
+- The config's `messages` map is split in two. `logs` holds lines written to the logger and `responses` holds plain text sent to clients. Startup carries no text and no message names of its own: the app names every entry, and each fires on its required `on` event. A config that still declares `messages` fails with an error saying so. The Trebired texts moved to `@trebired/configs/startup/preset_01` (0.13.0). Removed the per-message `preset` field and its `prose`, `minimal`, `raw`, `multi`, `timed` and `banner` texts, along with `MESSAGE_PRESETS`, `messagePresetNames()` and `resolveMessagePreset()`.
+- Added startup events. The runtime emits `starting`, `ready` (unless the app emitted it during bootstrap), `failed` and `stopping`, and the app emits its own with `handle.emit()` or `emitStartupEvent()`. Event data fills the template placeholders. `emitStartupMessage()` is removed, and `messageData` on the runtime options is renamed `templateData`.
+- Added responses. A response is active from its `on` event until one of its `until` events, with its own `status` (503 by default) and `retryAfter`. While one is active, the server given to `listenStrict()` answers every request with its text and refuses every WebSocket upgrade. `guardStartupServer()` guards a server that listens on its own, and `activeStartupResponse()` reads the active one.
+- Added `createStartupRuntime({ respondDuringBoot: true })`. While bootstrap runs, the primary port answers with the active response, where it refused the connection before. `listenStrict()` closes it before the application server listens on that port, and the runtime closes it when bootstrap ends. Added `releaseBootResponder()`, `renderStartupTemplate()` and `resolveBindHost()`.
+
 ## 0.8.2
 
 - `startupMark` logs through the package's own adapter logger instead of calling the logger it is given directly. Its `trebired.startup.runtime` line now passes the log namespace guard when an application hands it a forwarding logger, one that looks the real logger up at call time.

@@ -60,7 +60,7 @@ type StartupRequirementCheck = (
   context: StartupRequirementContext,
 ) => void |StartupRequirementFailure | StartupRequirementFailure[] | Promise<void|StartupRequirementFailure|StartupRequirementFailure[]>;
 
-type StartupMessageData = Record<string, unknown>& {
+type StartupTemplateData = Record<string, unknown>& {
   duration?: string;
   loopbackOrigin?: string;
   loopbackOrigins?: readonly string[];
@@ -96,6 +96,7 @@ type StartupEarlyBootAction = (
 
 type StartupRuntimeHandle = {
   config: NormalizedConfig;
+  emit: (event: string, data?: StartupTemplateData) => void;
   logger: NormalizedStartupLogger;
   runtime: BootstrapRuntime;
   shutdownController: BootstrapShutdownController;
@@ -111,14 +112,15 @@ type StartupRuntimeOptions = {
   env?: StartupEnv;
   logger?: StartupLogger;
   loggerAdapter?: StartupLoggerAdapter;
-  messageData?: StartupMessageData;
   onceProcessEvent?: (signal: string, handler: () => void) => unknown;
   isPortUsed?: (port: number, host?: string) => boolean | Promise<boolean>;
   postgresConnector?: (connectionString: string, timeoutMs: number) => Promise<void>;
   process?: StartupProcessInfo;
   projectRoot?: string;
+  respondDuringBoot?: boolean;
   shutdown?: Omit<BootstrapShutdownControllerOptions, "logger"|"terminate">;
   startedAt?: number;
+  templateData?: StartupTemplateData;
   terminate?: (exitCode: number) => void |Promise<void>;
   terminateOnFailure?: boolean;
 };
@@ -140,7 +142,6 @@ export type {
   StartupLogLevel,
   StartupLogger,
   StartupLoggerAdapter,
-  StartupMessageData,
   StartupProcessInfo,
   StartupRequirementCheck,
   StartupRequirementContext,
@@ -151,4 +152,5 @@ export type {
   StartupRunResult,
   StartupRuntimeHandle,
   StartupRuntimeOptions,
+  StartupTemplateData,
 };

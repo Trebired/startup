@@ -8,8 +8,8 @@
     }
   },
   "name": "@trebired/startup",
-  "version": "0.8.2",
-  "description": "Generic Trebired application startup shell with config loading, preflight requirements, lifecycle glue, shutdown binding, and startup messages.",
+  "version": "0.9.0",
+  "description": "Generic Trebired application startup shell with config loading, preflight requirements, lifecycle glue, shutdown binding, and startup events, logs and responses.",
   "type": "module",
   "private": false,
   "license": "MIT",

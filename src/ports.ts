@@ -46,6 +46,17 @@ function resolvePrimaryHost(
   return WILDCARD_HOSTS.has(host) ? LOOPBACK_HOST : host;
 }
 
+function resolveBindHost(
+  config: NormalizedConfig,
+  env: StartupEnv = process.env,
+): string | undefined {
+  const [first] = config.requirements.ports;
+  if (!first) return undefined;
+  const fromEnv = toString(first.hostEnv) ? env[toString(first.hostEnv)] : undefined;
+  const host = toString(fromEnv) || toString(first.host);
+  return WILDCARD_HOSTS.has(host) ? undefined : host;
+}
+
 function resolvePrimaryOrigins(
   config: NormalizedConfig,
   env: StartupEnv = process.env,
@@ -79,6 +90,7 @@ function envValue(
 
 export {
   isPortInUse,
+  resolveBindHost,
   parsePort,
   resolvePort,
   resolvePrimaryHost,

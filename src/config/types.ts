@@ -88,30 +88,57 @@ type LifecycleConfig = {
   shutdownTimeoutMs?: number;
 };
 
-type MessageConfig = {
+type LogConfig = {
   enabled?: boolean;
   level?: StartupLogLevel;
-  preset?: string;
-  text?: string | string[];
   metadata?: Record<string, unknown>;
+  on?: string;
+  text?: string | string[];
 };
 
-type MessagesConfig = Record<string, MessageConfig|undefined>;
+type LogsConfig = Record<string, LogConfig|undefined>;
+
+type ResponseConfig = {
+  enabled?: boolean;
+  on?: string;
+  retryAfter?: number;
+  status?: number;
+  text?: string | string[];
+  until?: string | string[];
+};
+
+type ResponsesConfig = Record<string, ResponseConfig|undefined>;
+
+type PresetsConfig = {
+  use?: string | string[];
+};
 
 type Config = {
   forVersion?: string;
+  presets?: PresetsConfig;
   product?: ProductConfig;
   requirements?: RequirementsConfig;
   lifecycle?: LifecycleConfig;
-  messages?: MessagesConfig;
+  logs?: LogsConfig;
+  responses?: ResponsesConfig;
   bootstrap?: Pick<BootstrapOptions, "dir"|"scan"|"verbose">;
 };
 
-type NormalizedMessageConfig = {
+type NormalizedLogConfig = {
   enabled: boolean;
   level: StartupLogLevel;
-  text: string[];
   metadata: Record<string, unknown>;
+  on: string;
+  text: string[];
+};
+
+type NormalizedResponseConfig = {
+  enabled: boolean;
+  on: string;
+  retryAfter: number;
+  status: number;
+  text: string[];
+  until: string[];
 };
 
 type NormalizedConfig = {
@@ -135,7 +162,8 @@ type NormalizedConfig = {
     shutdownSignals: string[];
     shutdownTimeoutMs: number;
   };
-  messages: Record<string, NormalizedMessageConfig>;
+  logs: Record<string, NormalizedLogConfig>;
+  responses: Record<string, NormalizedResponseConfig>;
   bootstrap: Pick<BootstrapOptions, "dir"|"scan"|"verbose">;
 };
 
@@ -155,12 +183,14 @@ export type {
   LoadedConfig,
   LoadConfigOptions,
   NormalizedConfig,
-  NormalizedMessageConfig,
+  NormalizedLogConfig,
+  NormalizedResponseConfig,
   Config,
   EnvRequirementsConfig,
   LifecycleConfig,
-  MessageConfig,
-  MessagesConfig,
+  LogConfig,
+  LogsConfig,
+  PresetsConfig,
   PathRequirementConfig,
   PortRequirementConfig,
   PostgresRequirementConfig,
@@ -168,6 +198,8 @@ export type {
   ProductConfig,
   RequirementConditionConfig,
   RequirementsConfig,
+  ResponseConfig,
+  ResponsesConfig,
   UrlRequirementConfig,
   ValueRequirementConfig,
 };

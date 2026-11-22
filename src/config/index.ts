@@ -4,6 +4,7 @@ export {
 } from "./normalize.js";
 export {
   STARTUP_PROJECT_CONFIG_PATH,
+  applyStartupPresets,
   findConfig,
   findConfigSync,
   loadCachedConfigSync,

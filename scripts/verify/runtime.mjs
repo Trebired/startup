@@ -13,7 +13,7 @@ import {
   createStartupRuntime,
   createStartupStateFlag,
   createStartupTaskManager,
-  emitStartupMessage,
+  emitStartupEvent,
   hasAnyTokenFlag,
   listenStrict,
   loadConfig,
@@ -24,7 +24,8 @@ import {
   runStartupSteps,
 } from "#index";
 import { resolveLogger } from "@package/logger-adapter";
-import { verifyMessagePresets } from "./presets.mjs";
+import { verifyLogPresets } from "./presets.mjs";
+import { verifyStartupResponses } from "./responses.mjs";
 
 const log = resolveLogger({ source: "@trebired/startup" });
 
@@ -35,10 +36,11 @@ async function main() {
   await resetTemp();
   await verifyConfigLoading();
   await verifyRequirements();
-  await verifyMessages();
-  await verifyMessagePresets(captureLogger);
+  await verifyLogs();
+  await verifyLogPresets(captureLogger);
   await verifyGenericHelpers();
   await verifyRuntime();
+  await verifyStartupResponses(captureLogger);
   await verifyShutdownSignals();
   log.info("verify.runtime", "Runtime verification succeeded.");
 }
@@ -141,7 +143,7 @@ function requirementConfig(dirPath) {
       ],
     },
     lifecycle: { shutdownSignals: ["SIGINT"], shutdownTimeoutMs: 200 },
-    messages: { welcome: { enabled: false } },
+    logs: { welcome: { enabled: false, on: "ready" } },
     bootstrap: {},
   };
 }
@@ -161,16 +163,17 @@ function requirementContext(env = {}, logs = []) {
   };
 }
 
-async function verifyMessages() {
+async function verifyLogs() {
   const logs = [];
   const config = requirementConfig(path.join(tempRoot, "message-data"));
-  config.messages.ready = {
+  config.logs.ready = {
     enabled: true,
     level: "success",
     metadata: { static: true },
+    on: "ready",
     text: ["Ready {product.name}", "Port {port}"],
   };
-  emitStartupMessage({ config, logger: captureLogger(logs) }, "ready", { port: 42, startupMs: 1250 });
+  emitStartupEvent({ config, logger: captureLogger(logs) }, "ready", { port: 42, startupMs: 1250 });
   assert.deepEqual(logs.map((event) => event.message), ["Ready Verify", "Port 42"]);
   assert.equal(logs[0].metadata.static, true);
 }
@@ -270,7 +273,10 @@ async function verifyRuntime() {
 
   const logs = [];
   const complete = await runStartup({
-      config: requirementConfig(path.join(tempRoot, "runtime-ok")),
+      config: {
+        ...requirementConfig(path.join(tempRoot, "runtime-ok")),
+        logs: { welcome: { on: "ready", text: "Welcome to {product.name}" } },
+      },
       bootstrap: { subsystems: [{ id: "service", bootstrap() {} }] },
       env: {
         DATABASE_URL: "postgres://user@localhost/db",
@@ -282,7 +288,8 @@ async function verifyRuntime() {
       postgresConnector: async() => undefined,
   });
   assert.equal(complete.ok, true);
-  assert.ok(logs.some((event) => event.group.endsWith(".messages")));
+  assert.ok(logs.some((event) => event.group.endsWith(".logs") && event.message === "Welcome to Verify"), "runStartup emits ready once");
+  assert.equal(logs.filter((event) => event.message === "Welcome to Verify").length, 1);
 }
 
 async function verifyShutdownSignals() {

@@ -5,14 +5,14 @@ import {
 import { noop, ok, unavailable } from "@package/result";
 
 import { STARTUP_LOG_GROUP } from "#constants";
-import { loadConfig, normalizeConfig } from "#config";
+import { applyStartupPresets, loadConfig, normalizeConfig } from "#config";
 import { resolveLogger } from "#logging";
-import { emitStartupMessage } from "#messages";
-import { resolvePrimaryOrigins } from "#ports";
-import { resolvePrimaryPort } from "#ports";
+import { emitStartupEvent, startupEventCount } from "./events.js";
+import { resolveBindHost, resolvePrimaryOrigins, resolvePrimaryPort } from "#ports";
 import { checkRequirements } from "#requirements";
 import { formatStartupDuration } from "#time";
 import { PACKAGE_VERSION } from "#metadata";
+import { openBootResponder, releaseBootResponder } from "./responses.js";
 import type {
   BootstrapOptions,
   BootstrapRunReport,
@@ -36,6 +36,8 @@ async function createStartupRuntime(
   const context = createContext(options, config, logger);
   const bootstrapOptions = resolveBootstrapOptions(options, context);
   const runtime = createBootstrap(bootstrapOptions);
+  const emit = (event: string, data = {}) => emitStartupEvent(context, event, { ...options.templateData, ...data });
+  wrapBootstrapWithEvents(runtime, options, context, emit);
   const shutdownController = createBootstrapShutdownController(runtime, {
       ...options.shutdown,
       logger: options.logger,
@@ -43,8 +45,59 @@ async function createStartupRuntime(
       terminate: options.terminate,
       timeoutMs: config.lifecycle.shutdownTimeoutMs,
   });
+  wrapShutdownWithEvent(shutdownController, emit);
   const cleanupSignals = bindShutdownSignals(shutdownController, options, config);
-  return { config, cleanupSignals, logger, runtime, shutdownController };
+  return { config, cleanupSignals, emit, logger, runtime, shutdownController };
+}
+
+function wrapBootstrapWithEvents(
+  runtime: StartupRuntimeHandle["runtime"],
+  options: StartupRuntimeOptions,
+  context: StartupContext,
+  emit: StartupRuntimeHandle["emit"],
+): void {
+  const bootstrap = runtime.bootstrap.bind(runtime);
+  runtime.bootstrap = async function bootstrapWithEvents() {
+    const port = resolvePrimaryPort(context.config, context.env);
+    emit("starting", { ...resolvePrimaryOrigins(context.config, context.env), port: port ?? undefined });
+    const readyBefore = startupEventCount("ready");
+    const responder = options.respondDuringBoot && port
+    ? await openBootResponder({ host: resolveBindHost(context.config, context.env), logger: context.logger, port })
+    : null;
+    try {
+      const report = await bootstrap();
+      if (startupEventCount("ready") === readyBefore) emit("ready", readyData(context, report));
+      return report;
+    } catch (error) {
+      emit("failed", { error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    } finally {
+      await releaseBootResponder(responder);
+    }
+  };
+}
+
+function wrapShutdownWithEvent(
+  controller: StartupRuntimeHandle["shutdownController"],
+  emit: StartupRuntimeHandle["emit"],
+): void {
+  const request = controller.request.bind(controller);
+  controller.request = function requestWithEvent(input?: any) {
+    emit("stopping", { reason: input && input.reason ? String(input.reason) : undefined });
+    return request(input);
+  } as typeof controller.request;
+}
+
+function readyData(context: StartupContext, bootstrap: BootstrapRunReport) {
+  const startupMs = Date.now() - context.startedAt;
+  return {
+    ...resolvePrimaryOrigins(context.config, context.env),
+    bootstrap,
+    duration: formatStartupDuration(startupMs),
+    packageVersion: PACKAGE_VERSION,
+    port: resolvePrimaryPort(context.config, context.env) ?? undefined,
+    startupMs,
+  };
 }
 
 async function runStartup(options: StartupRuntimeOptions = {}): Promise<StartupRunResult> {
@@ -63,7 +116,6 @@ async function runStartup(options: StartupRuntimeOptions = {}): Promise<StartupR
   });
   if (!requirements.ok) return await finishRequirementFailure(options, requirements.data);
   const bootstrap = await runBootstrap(handle, context);
-  emitConfiguredMessages(handle, context, options, bootstrap);
   return ok("startup-complete", { data: { bootstrap, requirements: requirements.data } });
 }
 
@@ -71,7 +123,8 @@ async function resolveStartupConfig(
   options: StartupRuntimeOptions,
 ): Promise<NormalizedConfig> {
   if (options.config) {
-    return normalizeConfig(options.config as Config, {
+    const applied = await applyStartupPresets(options.config as Config, options.projectRoot || process.cwd());
+    return normalizeConfig(applied.config, {
         requireForVersion: true,
     });
   }
@@ -182,28 +235,6 @@ async function runBootstrap(
       took_ms: Date.now() - started,
   });
   return report;
-}
-
-function emitConfiguredMessages(
-  handle: StartupRuntimeHandle,
-  context: StartupContext,
-  options: StartupRuntimeOptions,
-  bootstrap: BootstrapRunReport,
-): void {
-  const startupMs = Date.now() - context.startedAt;
-  const port = options.messageData?.port ?? resolvePrimaryPort(handle.config, context.env);
-  const data = {
-    ...resolvePrimaryOrigins(handle.config, context.env),
-    duration: formatStartupDuration(startupMs),
-    port: port ?? undefined,
-    product: handle.config.product,
-    startupMs,
-    ...options.messageData,
-    bootstrap,
-    packageVersion: PACKAGE_VERSION,
-  };
-  emitStartupMessage(handle, "welcome", data);
-  emitStartupMessage(handle, "ready", data);
 }
 
 export {

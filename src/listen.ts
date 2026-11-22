@@ -1,4 +1,5 @@
 import { parsePort } from "#ports";
+import { guardStartupServer, releaseBootResponder } from "./responses.js";
 
 type ListenAddress = {
   host: string | null;
@@ -14,11 +15,13 @@ function parsePortStrict(raw: unknown, label = "PORT"): number {
   return parsePort(raw, label);
 }
 
-function listenStrict(
+async function listenStrict(
   server: any,
   options: ListenStrictOptions,
 ): Promise<ListenAddress> {
-  return new Promise((resolve, reject) => {
+  await releaseBootResponder(Number(options.port));
+  guardStartupServer(server);
+  return await new Promise((resolve, reject) => {
       const host = String(options.host || "").trim() || undefined;
       const port = Number(options.port);
       const onError = createListenErrorHandler(server, host, port, reject);
