@@ -1,7 +1,6 @@
 # Changelog
 
-## Unreleased
-
+## 0.10.0
 - `@trebired/bootstrap` is now part of startup, and startup no longer depends on it. `createBootstrap()`, `bootstrap()`, `createBootstrapShutdownController()`, `bindBootstrapShutdownSignals()`, the suffix helpers (`suffixOfName`, `isAttachFile`, `compareFiles` and the rest) and every `Bootstrap*` type are exported from `@trebired/startup`. Change `from "@trebired/bootstrap"` to `from "@trebired/startup"` and drop the dependency.
 - There is one config file. Bootstrap no longer reads `.trebired/bootstrap/config.ts`; it reads the `bootstrap` section (`dir`, `scan`, `verbose`) and the `lifecycle` section of `.trebired/startup/config.ts`, so `createBootstrap()` and `bootstrap()` called on their own follow it too. Move a bootstrap config's `scan` into `bootstrap.scan` and delete the file. `lifecycle` takes `allowRestart`. Bootstrap reads the project file's own keys without its presets; `runStartup()` passes the sections from the full config. `loadConfigSync()` and `loadCachedConfigSync()` take `ignorePresets: true` for that read, where they refused a config with presets before. The bootstrap config API (`@trebired/bootstrap/config`, its `defineConfig()`, `loadConfig()` and `BOOTSTRAP_PROJECT_CONFIG_PATH`) is gone.
 - Bootstrap's logs are under `trebired.startup.bootstrap`: `trebired.bootstrap.lifecycle` is now `trebired.startup.bootstrap.lifecycle`, and the same for `.runtime` and `.shutdown`. Their source is `@trebired/startup`.
