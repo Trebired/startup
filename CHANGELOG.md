@@ -1,7 +1,6 @@
 # Changelog
 
-## Unreleased
-
+## 0.10.1
 - 0.10.1 is the first published 0.10 release. 0.10.0 was tagged, but its publish failed because `bun.lock` still listed `@trebired/bootstrap`. The lockfile no longer does, and the README examples target 0.10.0. A config written for 0.9 needs `forVersion: "0.10.0"`.
 
 ## 0.10.0
