@@ -82,7 +82,7 @@ export default defineConfig({
 
 ```ts
 export default defineConfig({
-  forVersion: "0.9.0",
+  forVersion: "0.10.0",
   presets: {
     use: ["@trebired/configs/startup/preset_01"],
   },
@@ -103,7 +103,7 @@ Startup carries no text of its own and knows no message names. The config holds 
 
 ```ts
 export default defineConfig({
-  forVersion: "0.9.0",
+  forVersion: "0.10.0",
   logs: {
     welcome: { level: "success", on: "ready", text: "Welcome to {product.name} {product.version}" },
     agentLost: { level: "fail", on: "agent-lost", text: "The agent stopped answering." },
@@ -367,7 +367,7 @@ Scan rules set in the config apply to every scan:
 
 ```ts
 export default defineConfig({
-  forVersion: "0.9.0",
+  forVersion: "0.10.0",
   bootstrap: {
     scan: { files: { excludeSuffixes: ["x"] } },
   },
