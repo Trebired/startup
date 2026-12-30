@@ -22,6 +22,7 @@ import type {
   ResponseConfig,
   ResponsesConfig,
   UrlRequirementConfig,
+  ValueFormatConfig,
   ValueRequirementConfig,
 } from "./types.js";
 import type { StartupLogLevel } from "#types";
@@ -94,11 +95,22 @@ function normalizeRequirements(input: Config["requirements"]) {
   };
 }
 
+function normalizeValueFormat(input: unknown): ValueFormatConfig | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const source = input as Record<string, unknown>;
+  const characters = toString(source.characters);
+  const length = Math.floor(Number(source.length));
+  if (!characters || !(length > 0)) return undefined;
+  return compactRecord({ characters, length, prefix: toString(source.prefix) || undefined }) as ValueFormatConfig;
+}
+
 function normalizeValueRequirements(input: unknown): ValueRequirementConfig[] {
   return normalizeArray(input).map((item) => compactRecord({
         allowed: uniqueStrings(item.allowed),
         env: toString(item.env) || undefined,
         forbidden: uniqueStrings(item.forbidden),
+        format: normalizeValueFormat(item.format),
+        generate: item.generate === true ? true : undefined,
         message: toString(item.message) || undefined,
         notPattern: toString(item.notPattern) || undefined,
         pattern: toString(item.pattern) || undefined,
@@ -203,6 +215,7 @@ function normalizeConditionValues(input: unknown): string[] | string | undefined
 function normalizeLifecycle(input: LifecycleConfig | undefined) {
   const shutdownSignals = uniqueStrings(input?.shutdownSignals);
   return {
+    ...(typeof input?.allowRestart === "boolean" ? { allowRestart: input.allowRestart } : {}),
     shutdownSignals: shutdownSignals.length > 0
     ? shutdownSignals
     : Array.from(DEFAULT_SHUTDOWN_SIGNALS),

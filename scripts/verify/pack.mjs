@@ -10,7 +10,6 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.
 const tempRoot = path.join(rootDir, ".tmp", "verify-pack");
 const npmCacheDir = path.join(tempRoot, "npm-cache");
 const packageJsonBackupPath = path.join(rootDir, ".tmp", "package.json.backup");
-const bootstrapDir = path.join(rootDir, "..", "bootstrap");
 const loggerAdapterDir = path.join(rootDir, "..", "logger-adapter");
 const resultDir = path.join(rootDir, "..", "result");
 const utilsDir = path.join(rootDir, "..", "utils");
@@ -36,7 +35,7 @@ async function resetTempRoot() {
 function packPackage() {
   const stdoutPath = path.join(tempRoot, "pack-output.json");
   try {
-    execFileSync("sh", ["-lc", `npm pack --json > ${shellEscape(stdoutPath)}`], {
+    execFileSync("sh", ["-lc", `npm pack --json --pack-destination ${shellEscape(tempRoot)} > ${shellEscape(stdoutPath)}`], {
         ...createNpmOptions(rootDir),
         stdio: ["ignore", "inherit", "inherit"],
     });
@@ -45,9 +44,10 @@ function packPackage() {
     throw error;
   }
   const stdout = execFileSync("cat", [stdoutPath], { encoding: "utf8" });
-  const [entry] = JSON.parse(stdout);
+  const parsed = JSON.parse(stdout);
+  const [entry] = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
   if (!entry?.filename) throw new Error("npm pack did not return a tarball filename.");
-  return path.join(rootDir, entry.filename);
+  return path.join(tempRoot, path.basename(entry.filename));
 }
 
 function listTarEntries(tarballPath) {
@@ -117,7 +117,6 @@ async function writeConsumerPackageJson(consumerDir, tarballPath) {
         private: true,
         type: "module",
         dependencies: {
-          "@package/bootstrap": `file:${bootstrapDir}`,
           "@package/logger-adapter": `file:${loggerAdapterDir}`,
           "@package/result": `file:${resultDir}`,
           "@trebired/utils": `file:${utilsDir}`,

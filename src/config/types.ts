@@ -1,4 +1,4 @@
-import type { BootstrapOptions } from "@package/bootstrap";
+import type { BootstrapOptions } from "./../bootstrap/types.js";
 import type { StartupLogLevel } from "#types";
 
 type ProductConfig = {
@@ -17,12 +17,20 @@ type RequirementConditionConfig = {
   exists?: boolean;
 };
 
+type ValueFormatConfig = {
+  prefix?: string;
+  characters: string;
+  length: number;
+};
+
 type ValueRequirementConfig = {
   env?: string;
   value?: string | number | boolean;
   required?: boolean;
   allowed?: string[] | string;
   forbidden?: string[] | string;
+  format?: ValueFormatConfig;
+  generate?: boolean;
   pattern?: string;
   notPattern?: string;
   statusCode?: string;
@@ -84,6 +92,7 @@ type RequirementsConfig = {
 };
 
 type LifecycleConfig = {
+  allowRestart?: boolean;
   shutdownSignals?: string[] | string;
   shutdownTimeoutMs?: number;
 };
@@ -159,6 +168,7 @@ type NormalizedConfig = {
     process: ProcessRequirementConfig;
   };
   lifecycle: {
+    allowRestart?: boolean;
     shutdownSignals: string[];
     shutdownTimeoutMs: number;
   };
@@ -176,6 +186,7 @@ type LoadedConfig = {
 type LoadConfigOptions = {
   configPath?: string;
   defaultIfMissing?: boolean;
+  ignorePresets?: boolean;
   searchFrom?: string;
 };
 
@@ -201,5 +212,6 @@ export type {
   ResponseConfig,
   ResponsesConfig,
   UrlRequirementConfig,
+  ValueFormatConfig,
   ValueRequirementConfig,
 };

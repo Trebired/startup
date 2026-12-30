@@ -1,8 +1,8 @@
-import { bootstrap } from "@package/bootstrap";
+import { bootstrap } from "./bootstrap/index.js";
 
 import { resolveLogger } from "#logging";
 import { startupMark } from "#time";
-import type { BootstrapOptions } from "@package/bootstrap";
+import type { BootstrapOptions } from "./bootstrap/index.js";
 import type {
   StartupLogger,
   StartupLoggerAdapter,

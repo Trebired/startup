@@ -311,11 +311,11 @@ async function verifyShutdownSignals() {
   await waitFor(() => terminateCalls.length === 1);
   assert.deepEqual(terminateCalls, [0]);
   assert.ok(
-    logs.some((event) => event.group === "trebired.bootstrap.shutdown"),
-    "shutdown logs should stay under bootstrap",
+    logs.some((event) => event.group === "trebired.startup.bootstrap.shutdown"),
+    "shutdown logs should stay under startup.bootstrap",
   );
   assert.equal(
-    logs.some((event) => event.group.includes("startup.trebired.bootstrap")),
+    logs.some((event) => event.group.includes("startup.trebired.startup")),
     false,
     "shutdown logs must not be nested under startup",
   );

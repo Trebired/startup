@@ -9,7 +9,7 @@
   },
   "name": "@trebired/startup",
   "version": "0.9.0",
-  "description": "Generic Trebired application startup shell with config loading, preflight requirements, lifecycle glue, shutdown binding, and startup events, logs and responses.",
+  "description": "Generic Trebired application startup shell with config loading, preflight requirements, ordered bootstrap discovery, lifecycle, readiness, graceful shutdown, and startup events, logs and responses.",
   "type": "module",
   "private": false,
   "license": "MIT",
@@ -40,16 +40,17 @@
     "build": "bun run prepare:generated && rm -rf dist && tsc -p tsconfig.build.json && bun ./scripts/prepare-dist.mjs prepare-dist",
     "postpack": "bun ./scripts/prepare-dist.mjs postpack",
     "prepack": "bun run build && bun ./scripts/prepare-dist.mjs prepack",
-    "prepublishOnly": "bun run typecheck && bun run build && bun run verify:runtime && bun run verify:pack",
+    "prepublishOnly": "bun run typecheck && bun run build && bun run verify:runtime && bun run verify:bootstrap && bun run verify:pack",
     "prepare:generated": "bun ./scripts/build/generated/tsconfig.mjs",
     "typecheck": "bun run prepare:generated && tsc --noEmit",
     "verify:pack": "bun ./scripts/verify/pack.mjs",
-    "verify:runtime": "bun ./scripts/verify/runtime.mjs"
+    "verify:runtime": "bun ./scripts/verify/runtime.mjs",
+    "verify:bootstrap": "bun ./scripts/verify/bootstrap.mjs"
   },
   "dependencies": {
-    "@package/bootstrap": "npm:@trebired/bootstrap@^2.3.4",
     "@package/logger-adapter": "npm:@trebired/logger-adapter@^0.8.5",
     "@package/result": "npm:@trebired/result@^1.4.1",
+    "@trebired/env": "^0.2.6",
     "@trebired/utils": "^0.9.7"
   },
   "devDependencies": {
@@ -69,6 +70,7 @@
   },
   "keywords": [
     "startup",
+    "bootstrap",
     "requirements",
     "preflight",
     "lifecycle",

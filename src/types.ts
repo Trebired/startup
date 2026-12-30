@@ -4,7 +4,7 @@ import type {
   BootstrapRuntime,
   BootstrapShutdownController,
   BootstrapShutdownControllerOptions,
-} from "@package/bootstrap";
+} from "./bootstrap/index.js";
 import type {
   LoggerAdapterLogger,
   LoggerAdapterWriter,

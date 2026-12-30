@@ -65,20 +65,26 @@ function loadConfigSync(
   if (!configPath) return handleMissingConfig(options);
   if (!fs.existsSync(configPath)) throw new Error(`startup config was not found: ${configPath}`);
   const source = fs.readFileSync(configPath, "utf8");
-  const config = readSourceConfig(source, configPath);
-  if (config.presets !== undefined) {
+  const { presets, ...ownConfig } = readSourceConfig(source, configPath);
+  if (options.ignorePresets === true) return loadedConfig(configPath, ownConfig);
+  const config = { ...ownConfig, presets };
+  if (presets !== undefined) {
     throw new Error(`startup config declares presets, which only loadConfig() applies: ${configPath}`);
   }
   return loadedConfig(configPath, config);
 }
 
-function loadCachedConfigSync(projectRoot = process.cwd()): LoadedConfig["config"] {
+function loadCachedConfigSync(
+  projectRoot = process.cwd(),
+  options: Pick<LoadConfigOptions, "ignorePresets"> = {},
+): LoadedConfig["config"] {
   const root = path.resolve(projectRoot);
   const configPath = findConfigSync(root);
-  const cacheKey = configPath || `missing:${root}`;
+  const ignorePresets = options.ignorePresets === true;
+  const cacheKey = `${configPath || `missing:${root}`}${ignorePresets ? ":own" : ""}`;
   const cached = cachedConfigs.get(cacheKey);
   if (cached) return cached.config;
-  const loaded = configPath ? loadConfigSync(root, { configPath }) : missingConfig();
+  const loaded = configPath ? loadConfigSync(root, { configPath, ignorePresets }) : missingConfig();
   cachedConfigs.set(cacheKey, loaded);
   return loaded.config;
 }

@@ -1,7 +1,7 @@
 import {
   createBootstrap,
   createBootstrapShutdownController,
-} from "@package/bootstrap";
+} from "./bootstrap/index.js";
 import { noop, ok, unavailable } from "@package/result";
 
 import { STARTUP_LOG_GROUP } from "#constants";
@@ -10,13 +10,14 @@ import { resolveLogger } from "#logging";
 import { emitStartupEvent, startupEventCount } from "./events.js";
 import { resolveBindHost, resolvePrimaryOrigins, resolvePrimaryPort } from "#ports";
 import { checkRequirements } from "#requirements";
+import { settleRequiredValues } from "./requirement/settle.js";
 import { formatStartupDuration } from "#time";
 import { PACKAGE_VERSION } from "#metadata";
 import { openBootResponder, releaseBootResponder } from "./responses.js";
 import type {
   BootstrapOptions,
   BootstrapRunReport,
-} from "@package/bootstrap";
+} from "./bootstrap/index.js";
 import type { NormalizedConfig, Config } from "#config-types";
 import type {
   StartupContext,
@@ -105,10 +106,11 @@ async function runStartup(options: StartupRuntimeOptions = {}): Promise<StartupR
   const context = createContext(options, handle.config, handle.logger);
   const earlyBoot = await runEarlyBoot(options.earlyBoot, context);
   if (earlyBoot?.handled) return await finishEarlyBoot(options, earlyBoot);
+  const settled = settleRequiredValues(handle.config, { cwd: context.projectRoot, env: context.env, logger: handle.logger });
   const requirements = await checkRequirements(handle.config, {
       checks: options.checks,
       cwd: context.projectRoot,
-      env: context.env,
+      env: { ...context.env, ...settled },
       isPortUsed: options.isPortUsed,
       logger: handle.logger,
       postgresConnector: options.postgresConnector,

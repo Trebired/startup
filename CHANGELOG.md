@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `@trebired/bootstrap` is now part of startup, and startup no longer depends on it. `createBootstrap()`, `bootstrap()`, `createBootstrapShutdownController()`, `bindBootstrapShutdownSignals()`, the suffix helpers (`suffixOfName`, `isAttachFile`, `compareFiles` and the rest) and every `Bootstrap*` type are exported from `@trebired/startup`. Change `from "@trebired/bootstrap"` to `from "@trebired/startup"` and drop the dependency.
+- There is one config file. Bootstrap no longer reads `.trebired/bootstrap/config.ts`; it reads the `bootstrap` section (`dir`, `scan`, `verbose`) and the `lifecycle` section of `.trebired/startup/config.ts`, so `createBootstrap()` and `bootstrap()` called on their own follow it too. Move a bootstrap config's `scan` into `bootstrap.scan` and delete the file. `lifecycle` takes `allowRestart`. Bootstrap reads the project file's own keys without its presets; `runStartup()` passes the sections from the full config. `loadConfigSync()` and `loadCachedConfigSync()` take `ignorePresets: true` for that read, where they refused a config with presets before. The bootstrap config API (`@trebired/bootstrap/config`, its `defineConfig()`, `loadConfig()` and `BOOTSTRAP_PROJECT_CONFIG_PATH`) is gone.
+- Bootstrap's logs are under `trebired.startup.bootstrap`: `trebired.bootstrap.lifecycle` is now `trebired.startup.bootstrap.lifecycle`, and the same for `.runtime` and `.shutdown`. Their source is `@trebired/startup`.
+- The pack check packs into its temporary folder and reads both shapes of `npm pack --json`. With npm 12 it failed, and it wrote the tarball beside the package, over a released one of the same version.
+- A value requirement takes `format: { prefix, characters, length }`, a value in a set format such as `I_` followed by 8 of `A-Z0-9`. `characters` lists characters and ranges. A value in another format fails with `startup-value-format-mismatch` and a message that names the format.
+- With `generate: true`, startup makes the value itself: `settleRequiredValues(config, { env, logger })` writes a new one in the format to the configured env file and the process env when the value is missing or in another format, logs the key with the old and new value, and returns the values it wrote. `runStartup()` settles before it checks requirements. The package now depends on `@trebired/env`.
+
 ## 0.9.0
 
 - Added `presets.use` to the startup config, resolved by `applyPresets` from `@trebired/utils` like the `@trebired/frontend` and Code Discipline presets. `loadConfig()` and the runtime apply them, and `applyStartupPresets()` applies them to a config object. `loadConfigSync()` refuses a config that declares presets.

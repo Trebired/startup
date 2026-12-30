@@ -1,0 +1,163 @@
+import type {
+  BootstrapRuntime,
+  BootstrapShutdownController,
+  BootstrapShutdownControllerOptions,
+  BootstrapShutdownControllerRequestOptions,
+  BootstrapShutdownControllerResult,
+  BootstrapShutdownSignalBindingOptions,
+  BootstrapSignalRegistrationCleanup,
+  NormalizedBootstrapLogger,
+} from "#5hdzr0ffb90p";
+import { resolveOptionalBootstrapLogger } from "#4q6lg2vixpdp";
+
+const DEFAULT_SHUTDOWN_SIGNALS = [
+  "SIGINT",
+  "SIGTERM",
+  "SIGHUP",
+] as const;
+const SHUTDOWN_LOG_GROUP = "bootstrap.shutdown";
+
+function createBootstrapShutdownController(
+  runtime: BootstrapRuntime,
+  options: BootstrapShutdownControllerOptions = {},
+): BootstrapShutdownController {
+  let inFlight: Promise<BootstrapShutdownControllerResult>|null = null;
+  let completed: BootstrapShutdownControllerResult | null = null;
+
+  const controller = {
+    bindSignals: (signals: BootstrapShutdownSignalBindingOptions) => bindBootstrapShutdownSignals(controller, signals),
+    request: (requestOptions: BootstrapShutdownControllerRequestOptions = {}) => {
+      if (inFlight) return inFlight;
+      if (completed) return Promise.resolve(completed);
+      inFlight = requestBootstrapShutdown(runtime, options, requestOptions).then((result) => {
+          completed = result;
+          return result;
+      }).finally(() => {
+          inFlight = null;
+      });
+      return inFlight;
+    },
+  };
+
+  return controller;
+}
+
+function bindBootstrapShutdownSignals(
+  controller: Pick<BootstrapShutdownController, "request">,
+  options: BootstrapShutdownSignalBindingOptions,
+): () => void {
+  const cleanups = (options.signals || DEFAULT_SHUTDOWN_SIGNALS).map((signal) => {
+      const cleanup = options.once(signal, () => {
+          void controller.request({
+              exitCode: options.exitCode,
+              reason: options.reason ? options.reason(signal) : `signal:${signal}`,
+          });
+      });
+      return normalizeSignalCleanup(cleanup);
+  }).filter(Boolean) as Array<()=>void>;
+
+  return () => {
+    cleanups.slice().reverse().forEach((cleanup) => cleanup());
+  };
+}
+
+async function requestBootstrapShutdown(
+  runtime: BootstrapRuntime,
+  options: BootstrapShutdownControllerOptions,
+  requestOptions: BootstrapShutdownControllerRequestOptions,
+): Promise<BootstrapShutdownControllerResult> {
+  const logger = resolveOptionalBootstrapLogger(options);
+  const request = normalizeShutdownRequest(options, requestOptions);
+  logShutdownRequested(logger, request);
+
+  const result: BootstrapShutdownControllerResult = {
+    exitCode: request.exitCode,
+    reason: request.reason,
+    terminated: false,
+  };
+
+  await degradeRuntime(runtime, logger, request, result);
+  await shutdownRuntime(runtime, logger, request, result);
+  if (options.terminate) await Promise.resolve(options.terminate(request.exitCode));
+  result.terminated = Boolean(options.terminate);
+  return result;
+}
+
+function normalizeShutdownRequest(
+  options: BootstrapShutdownControllerOptions,
+  request: BootstrapShutdownControllerRequestOptions,
+) {
+  return {
+    exitCode: request.exitCode ?? options.defaultExitCode ?? 0,
+    reason: request.reason,
+    timeoutMs: request.timeoutMs ?? options.timeoutMs,
+  };
+}
+
+async function degradeRuntime(
+  runtime: BootstrapRuntime,
+  logger: NormalizedBootstrapLogger | undefined,
+  request: ReturnType<typeof normalizeShutdownRequest>,
+  result: BootstrapShutdownControllerResult,
+): Promise<void> {
+  try {
+    result.degraded = await runtime.degrade({ reason: request.reason });
+  } catch (error) {
+    result.degradeError = error;
+    logShutdownFailure(logger, "shutdown:degrade-failure", request, error);
+  }
+}
+
+async function shutdownRuntime(
+  runtime: BootstrapRuntime,
+  logger: NormalizedBootstrapLogger | undefined,
+  request: ReturnType<typeof normalizeShutdownRequest>,
+  result: BootstrapShutdownControllerResult,
+): Promise<void> {
+  try {
+    result.shutdown = await runtime.shutdown({
+        reason: request.reason,
+        timeoutMs: request.timeoutMs,
+    });
+  } catch (error) {
+    result.shutdownError = error;
+    logShutdownFailure(logger, "shutdown:failure", request, error);
+  }
+}
+
+function logShutdownRequested(
+  logger: NormalizedBootstrapLogger | undefined,
+  request: ReturnType<typeof normalizeShutdownRequest>,
+): void {
+  logger?.info(SHUTDOWN_LOG_GROUP, "shutdown:requested", {
+      exit_code: request.exitCode,
+      reason: request.reason,
+      timeout_ms: request.timeoutMs,
+  });
+}
+
+function logShutdownFailure(
+  logger: NormalizedBootstrapLogger | undefined,
+  message: string,
+  request: ReturnType<typeof normalizeShutdownRequest>,
+  error: unknown,
+): void {
+  logger?.warn(SHUTDOWN_LOG_GROUP, message, {
+      exit_code: request.exitCode,
+      reason: request.reason,
+      timeout_ms: request.timeoutMs,
+      error,
+  });
+}
+
+function normalizeSignalCleanup(cleanup: BootstrapSignalRegistrationCleanup): (() => void) | null {
+  if (typeof cleanup === "function") return () => void cleanup();
+  if (!cleanup || typeof cleanup !== "object") return null;
+  const method = ["unsubscribe", "dispose", "remove", "off"].find((key) => typeof cleanup[key] === "function");
+  return method ? () => void cleanup[method]!() : null;
+}
+
+export {
+  bindBootstrapShutdownSignals,
+  createBootstrapShutdownController,
+};

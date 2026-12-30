@@ -8,6 +8,65 @@ export {
   bootstrapDiscoveredFiles,
 } from "./bootstrap.js";
 export {
+  BOOTSTRAP_LOG_GROUP,
+  BOOTSTRAP_PACKAGE_NAME,
+  DEFAULT_LAST_SUFFIX,
+  VERBOSE_ENV_KEYS,
+  bindBootstrapShutdownSignals,
+  bootstrap,
+  compareFiles,
+  createBootstrap,
+  createBootstrapShutdownController,
+  isAttachFile,
+  isExcludedBySuffix,
+  normalizeSuffixRules,
+  numericOrder,
+  suffixOfName,
+} from "./bootstrap/index.js";
+export type {
+  BootstrapContext,
+  BootstrapDegradeContext,
+  BootstrapDegradeOptions,
+  BootstrapDegradeReport,
+  BootstrapDirScanOptions,
+  BootstrapDisposable,
+  BootstrapFileScanOptions,
+  BootstrapGenericLogMethod,
+  BootstrapLifecycleEvent,
+  BootstrapLifecycleListener,
+  BootstrapLifecycleOptions,
+  BootstrapLogEvent,
+  BootstrapLogger,
+  BootstrapLoggerAdapter,
+  BootstrapOwnedResourceHandle,
+  BootstrapOwnedResourceOptions,
+  BootstrapOptions,
+  BootstrapPhase,
+  BootstrapRunReport,
+  BootstrapRuntime,
+  BootstrapScanOptions,
+  BootstrapShutdownController,
+  BootstrapShutdownControllerOptions,
+  BootstrapShutdownControllerRequestOptions,
+  BootstrapShutdownControllerResult,
+  BootstrapShutdownContext,
+  BootstrapShutdownOptions,
+  BootstrapShutdownReport,
+  BootstrapShutdownSignalBindingOptions,
+  BootstrapShutdownStepResult,
+  BootstrapSignalRegistrationCleanup,
+  BootstrapSnapshot,
+  BootstrapSubsystemDefinition,
+  BootstrapSummary,
+  LifecycleState,
+  SuffixRules,
+} from "./bootstrap/index.js";
+export type {
+  BootstrapConfig,
+  BootstrapConfigurableOptions,
+  NormalizedBootstrapConfig,
+} from "./bootstrap/index.js";
+export {
   DEFAULT_SHUTDOWN_SIGNALS,
   STARTUP_LOG_GROUP,
   STARTUP_PACKAGE_NAME,
@@ -34,6 +93,9 @@ export {
 export {
   checkRequirements,
 } from "./requirements.js";
+export {
+  settleRequiredValues,
+} from "./requirement/settle.js";
 export {
   createStartupRuntime,
   runStartup,
@@ -68,6 +130,9 @@ export {
   createStartupTaskManager,
   runStartupSteps,
 } from "./tasks.js";
+export type {
+  SettleRequiredValuesContext,
+} from "./requirement/settle.js";
 export type {
   StartupEventContext,
 } from "./events.js";

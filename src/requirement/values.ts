@@ -4,6 +4,7 @@ import {
   renderRequirementTemplate,
 } from "./helpers.js";
 import { toTrimmedString as toString } from "@trebired/utils";
+import { describeFormat, matchesFormat } from "./format.js";
 import type { NormalizedConfig } from "#config-types";
 import type {
   StartupRequirementContext,
@@ -56,6 +57,14 @@ function validateRequirementValue(
         requirement,
         "startup-value-forbidden",
         `${label} is forbidden`,
+        base,
+    ));
+  }
+  if (requirement.format && !matchesFormat(value, requirement.format)) {
+    failures.push(valueFailure(
+        requirement,
+        "startup-value-format-mismatch",
+        `${label} must be ${describeFormat(requirement.format)}`,
         base,
     ));
   }
